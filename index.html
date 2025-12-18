@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Siêu Sao Sân Cỏ - Futsal 5 Cấp Độ</title>
+<style>
+  body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg, #a8ff78 0%, #78ffd6 100%);display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;padding:10px;color:#333}
+  .game-container{background:#fff;width:100%;max-width:600px;border-radius:20px;box-shadow:0 15px 35px rgba(0,0,0,0.2);overflow:hidden;border:4px solid #fff;position:relative}
+  .header{background:#009688;color:#fff;padding:20px;text-align:center;position:relative}
+  .level-badge{background:#FFD700;color:#d32f2f;padding:5px 15px;border-radius:20px;font-weight:bold;font-size:14px;display:inline-block;margin-bottom:5px;box-shadow:0 2px 5px rgba(0,0,0,0.2)}
+  h1{margin:5px 0;font-size:24px}.score-board{display:flex;justify-content:space-between;padding:10px 20px;background:#00796B;color:white;font-weight:bold}
+  .progress-bar{height:6px;background:#b2dfdb;width:100%}.progress-fill{height:100%;background:#FFC107;width:0%;transition:width 0.3s}
+  .content{padding:25px}.q-text{font-size:20px;margin-bottom:25px;font-weight:600;line-height:1.4}
+  .opt-btn{display:block;width:100%;background:#f5f5f5;border:2px solid #ddd;color:#333;padding:15px;border-radius:12px;font-size:17px;margin-bottom:12px;cursor:pointer;text-align:left;transition:all 0.2s}
+  .opt-btn:hover{background:#e0f2f1;border-color:#009688;transform:translateX(5px)}
+  .feedback{display:none;background:#e8f5e9;padding:20px;border-radius:15px;margin-top:20px;border-left:5px solid #4CAF50;animation:fadeIn 0.5s}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .next-btn{background:#2196F3;color:#fff;border:none;padding:12px 40px;border-radius:50px;font-size:18px;cursor:pointer;margin-top:15px;width:100%;font-weight:bold;box-shadow:0 4px 10px rgba(33,150,243,0.3)}
+  .next-btn:hover{background:#1976D2}
+  .level-screen, .end-screen{text-align:center;padding:40px;display:none}
+  .big-icon{font-size:60px;margin-bottom:20px;display:block}
+  .start-btn{background:#e91e63;color:white;border:none;padding:15px 50px;font-size:20px;border-radius:50px;cursor:pointer;font-weight:bold;box-shadow:0 5px 15px rgba(233,30,99,0.4);animation:pulse 2s infinite}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <div id="welcome-screen" class="level-screen" style="display:block">
+    <span class="big-icon">⚽</span>
+    <h1>Học Viện Bóng Đá Nhí</h1>
+    <p>50 thử thách - 5 Cấp độ</p>
+    <p>Con đã sẵn sàng trở thành Vua Sân Cỏ chưa?</p>
+    <button class="start-btn" onclick="startGame()">BẮT ĐẦU NGAY</button>
+  </div>
+
+  <div id="game-ui" style="display:none">
+    <div class="header">
+      <div class="level-badge" id="level-label">VÒNG 1</div>
+      <h1 id="level-name">KHỞI ĐỘNG</h1>
+    </div>
+    <div class="score-board">
+      <span>Câu: <span id="q-num">1</span>/10</span>
+      <span>Điểm: <span id="score">0</span></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+    <div class="content">
+      <div class="q-text" id="question"></div>
+      <div id="options"></div>
+      
+      <div class="feedback" id="feedback">
+        <div id="fb-title" style="font-weight:bold;margin-bottom:10px;font-size:18px"></div>
+        <div id="explanation" style="font-size:16px;color:#444;margin-bottom:15px;line-height:1.5"></div>
+        <button class="next-btn" onclick="nextQuestion()">Tiếp tục ➡</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="level-up-screen" class="level-screen">
+    <span class="big-icon">🚀</span>
+    <h2 style="color:#2E7D32">XUẤT SẮC!</h2>
+    <p>Con đã hoàn thành Vòng <span id="completed-level">1</span></p>
+    <p>Sẵn sàng sang vòng tiếp theo khó hơn nhé?</p>
+    <button class="start-btn" onclick="startNextLevel()">VÀO VÒNG <span id="next-level-num">2</span></button>
+  </div>
+
+  <div id="end-screen" class="end-screen">
+    <span class="big-icon">🏆</span>
+    <h2 style="color:#FF9800">CHÚC MỪNG TỐT NGHIỆP!</h2>
+    <p style="font-size:18px">Tổng điểm của con: <span id="final-score" style="font-weight:bold;color:#d32f2f"></span>/50</p>
+    <p id="final-msg"></p>
+    <button class="start-btn" onclick="location.reload()">Chơi lại từ đầu</button>
+  </div>
+</div>
+
+<script>
+// DỮ LIỆU 50 CÂU HỎI - CHIA 5 CẤP ĐỘ
+const allLevels = [
+  {
+    name: "VÒNG 1: LUẬT CƠ BẢN (KHỞI ĐỘNG)",
+    data: [
+      {q:"Một đội bóng đá trong nhà (Futsal) có mấy cầu thủ trên sân?", o:["5 người","7 người","11 người"], c:0, e:"Futsal đá 5 người con nhé (1 thủ môn + 4 cầu thủ)."},
+      {q:"Khi bóng hết biên dọc, con đưa bóng vào cuộc bằng gì?", o:["Ném tay","Đá chân"], c:1, e:"Sân 5 người phải ĐÁ BIÊN bằng chân. Bóng phải đặt chết trên vạch."},
+      {q:"Thủ môn phát bóng lên bằng gì?", o:["Đá lên","Ném bằng tay"], c:1, e:"Bóng chết hết biên ngang, thủ môn phải NÉM phát bóng bằng tay."},
+      {q:"Có luật Việt Vị (Offside) trong bóng đá 5 người không?", o:["Có","Không"], c:1, e:"Sân nhỏ không có luật Việt Vị. Con có thể đứng sát gôn đối thủ chờ bóng."},
+      {q:"Thời gian cho phép để thực hiện đá biên, đá phạt góc là bao lâu?", o:["4 giây","10 giây","Thoải mái"], c:0, e:"Luật 4 giây! Nếu con cầm bóng quá lâu sẽ bị mất quyền đá cho đối thủ."},
+      {q:"Giày đá bóng sân trong nhà (sân gỗ/nhựa) đế như thế nào?", o:["Đế đinh cao","Đế bằng (đế bằng cao su)"], c:1, e:"Phải dùng giày đế bằng (IC) để bám sân và không làm hỏng mặt sàn."},
+      {q:"Khi thay người, trận đấu có cần dừng lại không?", o:["Phải dừng lại","Không cần dừng (thay tự do)"], c:1, e:"Futsal thay người tự do, trận đấu vẫn diễn ra. Người này ra thì người kia mới được vào."},
+      {q:"Trọng tài thổi còi phạt đền (Penalty) khi nào?", o:["Phạm lỗi trong vòng cấm","Phạm lỗi giữa sân"], c:0, e:"Khi phạm lỗi trong vòng cung trước khung thành (vòng cấm), đối thủ sẽ được đá phạt đền 6m."},
+      {q:"Bóng dùng cho sân 5 người (Futsal) khác gì bóng sân lớn?", o:["Nảy nhiều hơn","Nặng hơn và ít nảy hơn"], c:1, e:"Bóng Futsal (size 4) nặng và ít nảy (bóng đầm) để dễ kiểm soát trong sân nhỏ."},
+      {q:"Khi đá biên, chân trụ của con phải đặt ở đâu?", o:["Trong sân","Ngoài sân hoặc dẫm lên vạch"], c:1, e:"Chân trụ phải đứng ngoài sân hoặc dẫm lên vạch biên. Nếu bước hẳn vào sân là phạm quy."}
+    ]
+  },
+  {
+    name: "VÒNG 2: KỸ THUẬT & XỬ LÝ BÓNG",
+    data: [
+      {q:"Trong sân 5 người, cách đỡ bóng (khống chế) tốt nhất là dùng phần nào?", o:["Mu bàn chân","Gầm giày (đế giày)","Mũi giày"], c:1, e:"Dùng GẦM GIÀY giúp bóng 'chết' ngay dưới chân, không bị nảy đi mất."},
+      {q:"Kỹ thuật 'Chích mũi' (Toe poke) thường dùng để làm gì?", o:["Chuyền xa","Dứt điểm nhanh","Giữ bóng"], c:1, e:"Chích mũi giày giúp sút bóng rất nhanh và bất ngờ khi không có đà."},
+      {q:"Khi dẫn bóng, con nên nhìn vào đâu?", o:["Chăm chăm nhìn quả bóng","Ngẩng đầu quan sát đồng đội","Nhìn lên trời"], c:1, e:"Phải ngẩng đầu lên để thấy bạn mà chuyền, hoặc thấy gôn để sút."},
+      {q:"Động tác giả (Feint) dùng để làm gì?", o:["Làm đẹp","Đánh lừa đối phương","Múa cho vui"], c:1, e:"Động tác giả giúp lừa đối phương sang một bên để con đi bóng sang bên kia."},
+      {q:"Khi chuyền bóng sệt cho bạn, dùng phần nào của chân là chính xác nhất?", o:["Lòng trong bàn chân","Mu bàn chân","Gót chân"], c:0, e:"Lòng trong có diện tích lớn, giúp chuyền bóng đi chính xác nhất."},
+      {q:"Che chắn bóng (Shielding) nghĩa là gì?", o:["Lấy thân người che giữa bóng và đối thủ","Ôm bóng nằm xuống","Đứng chắn trước gôn"], c:0, e:"Dùng lưng và tay dang rộng để che không cho đối thủ chạm vào bóng."},
+      {q:"Khi bạn chuyền bóng, con nên đứng yên hay chạy lại đón?", o:["Đứng yên chờ bóng đến","Di chuyển lại gần đón bóng"], c:1, e:"Hãy chủ động chạy lại đón bóng. Đứng yên dễ bị đối thủ cắt mất bóng lắm."},
+      {q:"Đá bóng bằng gót chân (đánh gót) thường dùng khi nào?", o:["Khi phát bóng","Khi muốn chuyền bất ngờ ra sau lưng","Khi sút xa"], c:1, e:"Đánh gót giúp chuyền cho bạn ở phía sau mà không cần quay người lại."},
+      {q:"Để sút bóng bổng và xa, con sút vào phần nào của quả bóng?", o:["Tâm bóng","Phần dưới quả bóng","Phần trên quả bóng"], c:1, e:"Sút vào phần dưới (đít bóng) sẽ làm bóng bay bổng lên cao."},
+      {q:"Khi ngã xuống sân, con cần làm gì ngay lập tức?", o:["Nằm ăn vạ","Đứng dậy thật nhanh","Nằm nghỉ mệt"], c:1, e:"Phải đứng dậy ngay lập tức để tiếp tục thi đấu hỗ trợ đồng đội."}
+    ]
+  },
+  {
+    name: "VÒNG 3: VỊ TRÍ & VAI TRÒ",
+    data: [
+      {q:"Cầu thủ đá cao nhất đội hình, chuyên ghi bàn gọi là gì?", o:["Thủ môn","Pivot (Tiền đạo)","Hậu vệ"], c:1, e:"Pivot là tiền đạo cắm, người chơi cao nhất để ghi bàn hoặc làm tường."},
+      {q:"Cầu thủ đá thấp nhất, chuyên phòng ngự gọi là gì?", o:["Ala (Tiền vệ)","Fixo (Hậu vệ thòng)","Pivot"], c:1, e:"Fixo là người đứng thấp nhất trước thủ môn để chỉ huy phòng ngự."},
+      {q:"Ala là tên gọi cho vị trí nào?", o:["Hai cầu thủ chạy cánh","Thủ môn","Trọng tài"], c:0, e:"Ala là hai cầu thủ chạy hai bên biên, cần kỹ thuật và tốc độ tốt."},
+      {q:"Nhiệm vụ chính của Pivot (Tiền đạo) khi quay lưng về khung thành đối phương là gì?", o:["Làm tường (nhả bóng lại)","Sút ngay","Ngủ gật"], c:0, e:"Làm tường: Che bóng rồi chuyền ngược lại cho đồng đội băng lên dứt điểm."},
+      {q:"Thủ môn trong sân 5 người có vai trò gì ngoài bắt bóng?", o:["Chỉ đứng nhìn","Làm cầu thủ thứ 5 khi tấn công","Làm trọng tài"], c:1, e:"Thủ môn hiện đại phải biết chơi chân để phối hợp thoát pressing."},
+      {q:"Khi Fixo (Hậu vệ) dâng lên tấn công, ai phải bọc lót phía sau?", o:["Không ai cả","Một Ala hoặc Pivot phải lùi về","Thủ môn chạy lên đá hậu vệ"], c:1, e:"Đội hình phải xoay tua. Hậu vệ lên thì người khác phải lùi về trám chỗ ngay."},
+      {q:"Cầu thủ nào thường là người nói nhiều nhất trên sân để nhắc nhở đồng đội?", o:["Tiền đạo","Thủ môn và Fixo","Khán giả"], c:1, e:"Thủ môn và Fixo nhìn thấy toàn bộ sân nên phải hô hào, nhắc vị trí cho cả đội."},
+      {q:"Sơ đồ chiến thuật 1-2-1 nghĩa là gì?", o:["1 Thủ môn, 2 Ala, 1 Pivot","1 Hậu vệ, 2 Tiền đạo, 1 Thủ môn"], c:0, e:"Là sơ đồ Kim Cương: 1 Fixo (đáy), 2 Ala (cánh), 1 Pivot (đỉnh)."},
+      {q:"Khi đội nhà bị phạt góc, Fixo (Hậu vệ) nên đứng đâu?", o:["Giữa sân","Trước khung thành kèm người","Gần cột cờ góc"], c:1, e:"Phải đứng trước khung thành để kèm tiền đạo đối phương và cản bóng."},
+      {q:"Vị trí 'Cột 2' (Back post) là ở đâu?", o:["Gần cột dọc xa bóng nhất","Gần cột dọc có bóng","Giữa sân"], c:0, e:"Chạy cột 2 là chạy đến cột dọc xa nhất để đệm bóng vào lưới trống khi thủ môn đối phương đã bị hút về phía bóng."}
+    ]
+  },
+  {
+    name: "VÒNG 4: TINH THẦN ĐỒNG ĐỘI (FAIR PLAY)",
+    data: [
+      {q:"Đồng đội có bóng nhưng bị ngã, con nên làm gì?", o:["Cười bạn","Đá bóng ra biên để bác sĩ vào","Tiếp tục đá mặc kệ bạn"], c:1, e:"Fair Play là trên hết. Hãy đá bóng ra biên để trận đấu dừng lại xem bạn có sao không."},
+      {q:"Khi con lỡ phạm lỗi làm bạn đội kia đau, con nên...?", o:["Chạy đi chỗ khác","Đến xin lỗi và đỡ bạn dậy","Cãi nhau với trọng tài"], c:1, e:"Hãy xin lỗi và kéo bạn đứng dậy. Đó là hành động của cầu thủ chuyên nghiệp."},
+      {q:"Đồng đội sút trượt một quả dễ ăn, con sẽ nói gì?", o:["'Gà quá!'","'Không sao, làm lại quả khác!'","Lắc đầu thất vọng"], c:1, e:"Lời động viên giúp bạn tự tin hơn. Chê bai chỉ làm cả đội đá dở đi thôi."},
+      {q:"Trọng tài thổi còi phạt đội con, nhưng con thấy mình không lỗi. Con làm gì?", o:["Cãi tay đôi với trọng tài","Chấp hành và lùi về phòng ngự","Bỏ ra sân không đá nữa"], c:1, e:"Tôn trọng trọng tài là luật chơi. Cãi vã chỉ tốn thời gian và dễ bị thẻ phạt."},
+      {q:"Thắng một trận đấu, con nên làm gì với đội thua?", o:["Trêu chọc: 'Lêu lêu đồ thua cuộc'","Bắt tay chúc mừng đội bạn đã chơi hay","Không thèm nhìn mặt"], c:1, e:"Thắng không kiêu, bại không nản. Hãy bắt tay cảm ơn đội bạn vì một trận đấu hay."},
+      {q:"Khi thay người ra sân, con phải làm gì với bạn vào thay?", o:["Đập tay động viên (High-five)","Đi thẳng vào ghế ngồi","Lờ đi"], c:0, e:"Đập tay truyền lửa và may mắn cho người vào sân thay mình."},
+      {q:"Đội trưởng là người như thế nào?", o:["Đá hay nhất","To con nhất","Có trách nhiệm và biết động viên anh em"], c:2, e:"Đội trưởng là thủ lĩnh tinh thần, luôn bình tĩnh và khích lệ đồng đội."},
+      {q:"Bóng đá là môn thể thao của...", o:["Cá nhân","Tập thể"], c:1, e:"Không ai có thể thắng một mình. Cả đội phải đoàn kết mới thắng được."},
+      {q:"Khi HLV (thầy) đang hướng dẫn chiến thuật, con nên...", o:["Nói chuyện riêng","Lắng nghe chăm chú","Nghịch bóng"], c:1, e:"Muốn đá hay thì phải hiểu chiến thuật, nên phải lắng nghe thầy tuyệt đối."},
+      {q:"Giữ gìn vệ sinh sân bãi sau trận đấu là trách nhiệm của ai?", o:["Cô lao công","Tất cả các cầu thủ","Của ban tổ chức"], c:1, e:"Cầu thủ văn minh là người biết nhặt rác vỏ chai nước của mình sau khi đá xong."}
+    ]
+  },
+  {
+    name: "VÒNG 5: CHIẾN THUẬT & TƯ DUY (ĐỘI TRƯỞNG)",
+    data: [
+      {q:"Tình huống 2 đánh 1 (2 cầu thủ mình đấu 1 hậu vệ họ). Con cầm bóng thì nên làm gì?", o:["Sút ngay từ xa","Dẫn bóng hút người rồi chuyền cho bạn đối mặt gôn","Lừa bóng qua hậu vệ đó"], c:1, e:"Dẫn bóng sát vào hậu vệ để họ phải lao ra cản, lúc đó chuyền cho bạn đồng đội sẽ đối mặt gôn trống."},
+      {q:"Chiến thuật Power Play là gì?", o:["Đá mạnh bạo","Thủ môn dâng cao làm cầu thủ tấn công thứ 5","Tất cả lui về thủ"], c:1, e:"Khi đang thua và sắp hết giờ, thủ môn dâng cao đá như tiền đạo để áp đảo quân số 5 vs 4."},
+      {q:"Khi đội mình đang thắng và còn 1 phút, con nên đá thế nào?", o:["Tấn công dồn dập ghi thêm bàn","Cầm bóng chắc, chuyền an toàn để câu giờ","Sút bừa lên trên"], c:1, e:"Nên giữ bóng chắc chắn, chuyền qua lại để hết giờ. Không cần mạo hiểm tấn công nữa."},
+      {q:"Kèm người 1-1 (Man-to-man) nghĩa là gì?", o:["Mỗi người kèm chết 1 cầu thủ đối phương","Cả đội đuổi theo quả bóng","Đứng đâu cũng được"], c:0, e:"Ai kèm người nấy. Đối thủ chạy đâu mình theo đó, không để họ rảnh chân."},
+      {q:"Khi làm hàng rào chống đá phạt, nhiệm vụ quan trọng nhất là gì?", o:["Sợ bóng đập vào mặt","Che góc sút và không được nhảy lung tung","Đứng cho đẹp"], c:1, e:"Phải đứng yên che góc. Nếu nhảy lên hoặc né, bóng sẽ lọt qua hàng rào vào lưới."},
+      {q:"Đá phạt góc chiến thuật: Thay vì sút bổng vào, con có thể làm gì?", o:["Chuyền sệt mạnh ra tuyến 2 cho bạn sút xa","Sút thẳng ra ngoài","Dẫn bóng vào sân"], c:0, e:"Chuyền ngược ra tuyến 2 (cho Ala hoặc Fixo) băng lên sút xa là bài rất nguy hiểm."},
+      {q:"Khi mất bóng, nguyên tắc 5 giây là gì?", o:["Nằm nghỉ 5 giây","Trong 5 giây đầu phải áp sát giành lại bóng ngay","Chờ 5 giây rồi mới chạy"], c:1, e:"Phải áp sát ngay lập tức khi vừa mất bóng (Gegenpressing) vì lúc đó đối thủ chưa kịp chỉnh đốn đội hình."},
+      {q:"Nếu thủ môn đội bạn hay dâng cao, con nên làm gì khi có bóng?", o:["Dẫn bóng lại gần","Sút nhanh từ xa vào khung thành trống","Chờ đồng đội lên"], c:1, e:"Quan sát nhanh, nếu gôn trống hãy sút bổng từ xa ngay."},
+      {q:"Vùng không gian nguy hiểm nhất cần bảo vệ là đâu?", o:["Hai bên biên","Khu vực trung lộ trước khung thành (trục giữa)","Góc sân"], c:1, e:"Luôn ưu tiên bịt kín trục giữa. Để lọt biên thì khó vào, lọt giữa là thua ngay."},
+      {q:"CÂU CUỐI: Để trở thành cầu thủ giỏi nhất, điều quan trọng nhất là gì?", o:["Chăm chỉ tập luyện và đam mê","Giày xịn","Áo đẹp"], c:0, e:"Không có thiên tài nào không tập luyện. Chăm chỉ và yêu bóng đá sẽ giúp con thành công!"}
+    ]
+  }
+];
+
+let currentLevel = 0;
+let currentQIndex = 0;
+let score = 0;
+let levelScore = 0;
+let totalScore = 0;
+
+function startGame() {
+  document.getElementById("welcome-screen").style.display = "none";
+  document.getElementById("game-ui").style.display = "block";
+  loadLevel(0);
+}
+
+function loadLevel(levelIndex) {
+  currentLevel = levelIndex;
+  currentQIndex = 0;
+  levelScore = 0;
+  
+  // Update UI
+  document.getElementById("level-label").innerText = "VÒNG " + (levelIndex + 1);
+  document.getElementById("level-name").innerText = allLevels[levelIndex].name;
+  document.getElementById("level-up-screen").style.display = "none";
+  document.getElementById("game-ui").style.display = "block";
+  
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const qData = allLevels[currentLevel].data[currentQIndex];
+  document.getElementById("q-num").innerText = currentQIndex + 1;
+  document.getElementById("score").innerText = totalScore;
+  document.getElementById("question").innerText = qData.q;
+  
+  // Thanh tiến trình
+  const pct = ((currentQIndex) / 10) * 100;
+  document.getElementById("progress").style.width = pct + "%";
+
+  const optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+  
+  qData.o.forEach((opt, index) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.innerText = opt;
+    btn.onclick = () => checkAnswer(index);
+    optionsDiv.appendChild(btn);
+  });
+
+  document.getElementById("feedback").style.display = "none";
+}
+
+function checkAnswer(userIndex) {
+  const qData = allLevels[currentLevel].data[currentQIndex];
+  const isCorrect = (userIndex === qData.c);
+  
+  if(isCorrect) {
+    levelScore++;
+    totalScore++;
+  }
+  
+  document.getElementById("score").innerText = totalScore;
+  
+  // Feedback
+  const fb = document.getElementById("feedback");
+  const title = document.getElementById("fb-title");
+  const exp = document.getElementById("explanation");
+  
+  fb.style.display = "block";
+  title.innerHTML = isCorrect ? "<span style='color:#2E7D32'>🎉 CHÍNH XÁC!</span>" : "<span style='color:#d32f2f'>😅 TIẾC QUÁ!</span>";
+  exp.innerText = qData.e;
+  
+  // Disable buttons
+  const btns = document.querySelectorAll(".opt-btn");
+  btns.forEach((b, idx) => {
+    b.disabled = true;
+    if(idx === qData.c) b.style.background = "#C8E6C9";
+    else if(idx === userIndex) b.style.background = "#FFCDD2";
+  });
+}
+
+function nextQuestion() {
+  currentQIndex++;
+  if (currentQIndex < 10) {
+    loadQuestion();
+  } else {
+    finishLevel();
+  }
+}
+
+function finishLevel() {
+  document.getElementById("game-ui").style.display = "none";
+  
+  if (currentLevel < 4) {
+    // Chưa hết game -> Hiện màn hình qua màn
+    document.getElementById("level-up-screen").style.display = "block";
+    document.getElementById("completed-level").innerText = (currentLevel + 1);
+    document.getElementById("next-level-num").innerText = (currentLevel + 2);
+  } else {
+    // Hết game -> Màn hình tổng kết
+    document.getElementById("end-screen").style.display = "block";
+    document.getElementById("final-score").innerText = totalScore;
+    
+    let msg = "";
+    if(totalScore >= 45) msg = "CON LÀ HUYỀN THOẠI Futsal! Quá xuất sắc!";
+    else if(totalScore >= 35) msg = "Kiến thức rất vững! Sẵn sàng ra sân thôi!";
+    else msg = "Cố gắng thêm chút nữa nhé! Chăm chỉ tập luyện nào!";
+    document.getElementById("final-msg").innerText = msg;
+  }
+}
+
+function startNextLevel() {
+  loadLevel(currentLevel + 1);
+}
+</script>
+</body>
+</html>
